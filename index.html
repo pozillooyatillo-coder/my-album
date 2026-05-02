@@ -3,181 +3,216 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bizning albom ❤️</title>
+<title>💖 Private Love Album PRO</title>
 
 <style>
 body {
-    font-family: Arial;
-    color: white;
-    text-align: center;
-    margin: 0;
-
-    background: url("https://images.unsplash.com/photo-1518199266791-5375a83190b7") no-repeat center center/cover;
-    height: 100vh;
+  margin:0;
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(-45deg, #ff4d6d, #6a00f4, #111, #ff4d6d);
+  background-size: 400% 400%;
+  animation: bgMove 10s ease infinite;
+  color:white;
+  text-align:center;
 }
 
-/* qoraytirish (overlay) */
-body::before {
-    content: "";
-    position: fixed;
-    top: 0; left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0,0,0,0.6);
-    z-index: -1;
+@keyframes bgMove {
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
 }
 
-/* LOGIN */
-#login {
-    margin-top: 120px;
+.container {
+  backdrop-filter: blur(15px);
+  background: rgba(0,0,0,0.5);
+  margin:50px auto;
+  padding:20px;
+  width:90%;
+  max-width:500px;
+  border-radius:20px;
+  box-shadow:0 0 20px rgba(255,0,100,0.5);
 }
 
-/* INPUT + BUTTON */
-input {
-    padding: 12px;
-    margin: 10px;
-    border-radius: 10px;
-    border: none;
-    width: 250px;
+input, button {
+  padding:10px;
+  margin:5px;
+  border:none;
+  border-radius:10px;
+  width:80%;
 }
 
 button {
-    padding: 12px 25px;
-    border-radius: 12px;
-    border: none;
-    background: gold;
-    cursor: pointer;
-    font-size: 16px;
+  background:#ff4d6d;
+  color:white;
+  cursor:pointer;
+  transition:0.3s;
 }
 
-/* APP */
-#app {
-    display: none;
+button:hover {
+  transform:scale(1.05);
 }
 
-/* GALLERY */
+#app { display:none; }
+
 .gallery {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
 }
 
 .card {
-    background: rgba(30,41,59,0.8);
-    margin: 10px;
-    padding: 10px;
-    border-radius: 15px;
-    width: 200px;
+  background:rgba(255,255,255,0.1);
+  margin:10px;
+  padding:10px;
+  border-radius:15px;
+  animation:fadeIn 0.8s ease;
 }
 
 .card img {
-    width: 100%;
-    border-radius: 10px;
+  width:150px;
+  border-radius:10px;
 }
 
-/* MOBILE */
-@media (max-width: 600px) {
-    h1 {
-        font-size: 24px;
-    }
-
-    .card {
-        width: 90%;
-    }
-
-    input, button {
-        width: 90%;
-    }
+@keyframes fadeIn {
+  from{opacity:0; transform:translateY(20px)}
+  to{opacity:1; transform:translateY(0)}
 }
 </style>
 </head>
 
 <body>
 
-<!-- LOGIN -->
-<div id="login">
-    <h1>🔒 Private Album</h1>
-    <input type="password" id="pass" placeholder="Parol kiriting">
-    <br>
-    <button onclick="check()">Kirish</button>
-</div>
+<!-- 🎵 MUSIC -->
+<audio id="music" autoplay loop>
+  <source src="https://cdn.pixabay.com/audio/2023/03/27/audio_7b1e5f8f9d.mp3">
+</audio>
 
-<!-- APP -->
+<div class="container">
+
+<h2>🔐 Login</h2>
+
+<input id="email" placeholder="Email">
+<input id="pass" type="password" placeholder="Password">
+
+<br>
+
+<button onclick="login()">Login</button>
+<button onclick="register()">Register</button>
+<button onclick="logout()">Logout</button>
+
+<hr>
+
 <div id="app">
-    <h1>❤️ Bizning albom</h1>
 
-    <input type="file" id="file">
-    <input type="text" id="desc" placeholder="Izoh yoz...">
-    <br>
-    <button onclick="addPhoto()">Qo‘shish</button>
+<h3>📸 Love Album</h3>
 
-    <div class="gallery" id="gallery"></div>
+<input type="file" id="file">
+<button onclick="upload()">Upload</button>
+
+<div class="gallery" id="gallery"></div>
+
 </div>
 
-<script>
-// 🔐 PAROL (o'zgartir!)
-let PASSWORD = "love0910";
+</div>
 
-function check() {
-    let input = document.getElementById("pass").value;
+<script type="module">
 
-    if (input === PASSWORD) {
-        document.getElementById("login").style.display = "none";
-        document.getElementById("app").style.display = "block";
-    } else {
-        alert("❌ Noto‘g‘ri parol");
-    }
-}
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } 
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-// GALLERY
-let gallery = document.getElementById("gallery");
+import { getFirestore, collection, addDoc, onSnapshot } 
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-function addPhoto() {
-    let file = document.getElementById("file").files[0];
-    let desc = document.getElementById("desc").value;
+import { getStorage, ref, uploadBytes, getDownloadURL } 
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
 
-    if (!file) return alert("Rasm tanla!");
-
-    let reader = new FileReader();
-    reader.onload = function(e) {
-        let card = document.createElement("div");
-        card.className = "card";
-
-        card.innerHTML = `
-            <img src="${e.target.result}">
-            <p>${desc}</p>
-        `;
-
-        gallery.appendChild(card);
-        saveData(e.target.result, desc);
-    };
-
-    reader.readAsDataURL(file);
-}
-
-// SAQLASH
-function saveData(img, desc) {
-    let data = JSON.parse(localStorage.getItem("album")) || [];
-    data.push({img, desc});
-    localStorage.setItem("album", JSON.stringify(data));
-}
-
-// YUKLASH
-window.onload = function() {
-    let data = JSON.parse(localStorage.getItem("album")) || [];
-
-    data.forEach(item => {
-        let card = document.createElement("div");
-        card.className = "card";
-
-        card.innerHTML = `
-            <img src="${item.img}">
-            <p>${item.desc}</p>
-        `;
-
-        gallery.appendChild(card);
-    });
+// 🔥 CONFIGNI O'ZGARTIR
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_DOMAIN",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_BUCKET",
+  messagingSenderId: "YOUR_ID",
+  appId: "YOUR_APP_ID"
 };
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+// REGISTER
+window.register = async function(){
+  try{
+    await createUserWithEmailAndPassword(auth, email.value, pass.value);
+    alert("Account yaratildi 💖");
+  }catch(e){
+    alert(e.message);
+  }
+}
+
+// LOGIN
+window.login = async function(){
+  try{
+    await signInWithEmailAndPassword(auth, email.value, pass.value);
+    document.getElementById("music").play();
+  }catch(e){
+    alert(e.message);
+  }
+}
+
+// LOGOUT
+window.logout = function(){
+  signOut(auth);
+}
+
+// AUTH CHECK
+onAuthStateChanged(auth, (user)=>{
+  if(user){
+    document.getElementById("app").style.display="block";
+    loadPhotos();
+  } else {
+    document.getElementById("app").style.display="none";
+  }
+});
+
+// UPLOAD
+window.upload = async function(){
+  const file = document.getElementById("file").files[0];
+
+  if(!file){
+    alert("Rasm tanla!");
+    return;
+  }
+
+  const imgRef = ref(storage, "images/" + Date.now());
+
+  await uploadBytes(imgRef, file);
+  const url = await getDownloadURL(imgRef);
+
+  await addDoc(collection(db,"photos"),{
+    url:url
+  });
+}
+
+// LOAD
+function loadPhotos(){
+  onSnapshot(collection(db,"photos"), snap=>{
+    gallery.innerHTML="";
+    snap.forEach(doc=>{
+      let div=document.createElement("div");
+      div.className="card";
+
+      let img=document.createElement("img");
+      img.src=doc.data().url;
+
+      div.appendChild(img);
+      gallery.appendChild(div);
+    });
+  });
+}
+
 </script>
 
 </body>
